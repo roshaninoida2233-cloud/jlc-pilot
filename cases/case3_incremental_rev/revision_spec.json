@@ -1,5 +1,5 @@
 {
-  "description": "客户增量改版需求：1) TP4056 充电电流从 600mA 提升至 1A (R3: 2kΩ -> 1.2kΩ C22765)；2) 555 呼吸频率加快约一倍 (R7: 100kΩ -> 47kΩ C25819)；3) 新增 VCC_3V7 上电白色指示灯支路 (R11 1kΩ + LED4 KT-0603W)；4) 严格锁定 50.8x35.6mm 板框及下板边 USB1、上板边 J1/SW1 等全部既有器件坐标。",
+  "description": "客户增量改版需求：1) TP4056 充电电流从 600mA 提升至 1A (R3: 2kΩ -> 1.2kΩ C22765)；2) 555 呼吸频率加快约一倍 (R7: 100kΩ -> 47kΩ C25819)；3) 在模块 [3] 框内新增 VCC_3V7 上电白色指示灯实线串联支路 (R11 1kΩ + LED4 KT-0603W)；4) 严格锁定 50.8x35.6mm 2mm圆角板框及下板边 USB1、上板边 J1/SW1 等全部既有器件坐标。",
   "replaceComponents": [
     {
       "designator": "R3",
@@ -16,34 +16,34 @@
     {
       "designator": "R11",
       "name": "0603WAF1001T5E",
-      "schX": 1140,
-      "schY": 300,
+      "schX": 355,
+      "schY": 295,
       "schRotation": 90,
       "nets": {
-        "1": "VCC_3V7",
-        "2": "PWR_LED_A"
+        "top": "VCC_3V7",
+        "bottom": "PWR_LED_A"
       },
       "pcbPose": {
-        "x": 950,
-        "y": 980,
-        "rotation": 0,
+        "x": 960,
+        "y": 940,
+        "rotation": 90,
         "layer": 1
       }
     },
     {
       "designator": "LED4",
       "name": "KT-0603W",
-      "schX": 1190,
-      "schY": 300,
+      "schX": 355,
+      "schY": 230,
       "schRotation": 90,
       "nets": {
         "A": "PWR_LED_A",
         "K": "GND"
       },
       "pcbPose": {
-        "x": 950,
-        "y": 840,
-        "rotation": 0,
+        "x": 960,
+        "y": 805,
+        "rotation": 90,
         "layer": 1
       }
     }

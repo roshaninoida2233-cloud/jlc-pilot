@@ -722,65 +722,85 @@ for (const item of plan) {
     continue;
   }
 
-  // Tier 2: 符号外框尺寸偏差 >5% 时的语义引脚重映射替换（自动处理不同库 LED 阴阳极脚号颠倒）
+  // Tier 2: 符号外框尺寸偏差 >5% 时的无损实线桥接替换（保留原原理图全部实线，自动对齐阴阳极方向并补齐符号引脚温差短线）
   const compNet = netByDes[des];
-  if (!compNet || !compNet.pinInfoMap) {
-    results.push({ designator: des, status: 'locked_kept_original', reason: '缺少网表引脚映射，放弃重连' });
+  const oldGeomRes = await eda.sch_SourcePin.getGeometry({ ...id, primitiveId: cur.value.primitiveId });
+  if (!compNet || !compNet.pinInfoMap || !oldGeomRes.ok) {
+    results.push({ designator: des, status: 'locked_kept_original', reason: '缺少网表或旧引脚几何，放弃替换' });
     continue;
   }
 
-  const roleToNet = {};
-  const orderedNets = [];
-  for (const p of Object.values(compNet.pinInfoMap)) {
-    const role = normalizeRole(p.number, p.name);
-    roleToNet[role] = p.net;
-    orderedNets.push(p.net);
+  const oldRoleInfo = {};
+  const oldOrdered = [];
+  for (const op of oldGeomRes.value) {
+    const netEntry = compNet.pinInfoMap[String(op.pinNumber)] || Object.values(compNet.pinInfoMap).find(p => String(p.number) === String(op.pinNumber));
+    const role = normalizeRole(op.pinNumber, op.pinName);
+    const info = { x: op.x, y: op.y, side: op.side, net: netEntry?.net || '' };
+    oldRoleInfo[role] = info;
+    oldRoleInfo['NUM_' + op.pinNumber] = info;
+    oldOrdered.push(info);
   }
 
   const savedX = cur.value.x;
   const savedY = cur.value.y;
-  const savedRot = cur.value.rotation || 0;
+  let targetRot = cur.value.rotation || 0;
   const savedMir = Boolean(cur.value.mirror);
 
+  // 关键：withWires: false 保留原理图上所有已画好的实线不删除！
   const rem = await eda.sch_SourcePrimitiveComponent.remove({
     ...id,
     primitiveId: cur.value.primitiveId,
-    withWires: true
+    withWires: false
   });
   if (!rem.ok) {
     results.push({ designator: des, status: 'error', reason: 'remove failed: ' + rem.error.message });
     continue;
   }
 
-  const added = await eda.sch_SourcePrimitiveComponent.add({
+  let added = await eda.sch_SourcePrimitiveComponent.add({
     ...id,
     libraryUuid: LIB,
     name: item.targetName,
     x: savedX,
     y: savedY,
     designator: des,
-    rotation: savedRot,
+    rotation: targetRot,
     mirror: savedMir
   });
   if (!added.ok) {
     throw new Error(`Tier-2 add ${des} (${item.targetName}) 失败: ${added.error.message}`);
   }
 
-  const newGeom = await eda.sch_SourcePin.getGeometry({ ...id, primitiveId: added.value.primitiveId });
+  let newGeom = await eda.sch_SourcePin.getGeometry({ ...id, primitiveId: added.value.primitiveId });
   if (!newGeom.ok) throw new Error(`Tier-2 getGeometry ${des} 失败`);
 
+  // 检查新器件阴阳极朝向是否与旧器件相反（不同库作者画的 LED 常有 180° 极性方向差异），若相反则自动旋转 180°！
+  const newAnode = newGeom.value.find(p => normalizeRole(p.pinNumber, p.pinName) === 'ANODE');
+  if (newAnode && oldRoleInfo.ANODE && newAnode.side !== oldRoleInfo.ANODE.side) {
+    await eda.sch_SourcePrimitiveComponent.remove({ ...id, primitiveId: added.value.primitiveId, withWires: false });
+    targetRot = (targetRot + 180) % 360;
+    added = await eda.sch_SourcePrimitiveComponent.add({
+      ...id, libraryUuid: LIB, name: item.targetName, x: savedX, y: savedY,
+      designator: des, rotation: targetRot, mirror: savedMir
+    });
+    newGeom = await eda.sch_SourcePin.getGeometry({ ...id, primitiveId: added.value.primitiveId });
+  }
+
+  // 若新旧符号外框尺寸差几格导致新引脚与原实线端点存在微小偏移，自动用正交短实线无缝桥接！
   for (let idx = 0; idx < newGeom.value.length; idx++) {
     const pin = newGeom.value[idx];
     const role = normalizeRole(pin.pinNumber, pin.pinName);
-    const netName = roleToNet[role] || roleToNet['NUM_' + pin.pinNumber] || orderedNets[idx];
-    if (!netName) continue;
-    const d = { left: [-STUB, 0], right: [STUB, 0], top: [0, STUB], bottom: [0, -STUB] }[pin.side];
-    const w = await eda.sch_SourcePrimitiveWire.add({
-      ...id,
-      line: [[pin.x, pin.y], [pin.x + d[0], pin.y + d[1]]],
-      net: netName
-    });
-    if (!w.ok) throw new Error(`Tier-2 wire ${des}.${pin.pinNumber} 失败: ${w.error.message}`);
+    const oldPin = oldRoleInfo[role] || oldRoleInfo['NUM_' + pin.pinNumber] || oldOrdered[idx];
+    if (!oldPin) continue;
+    const pts = [[pin.x, pin.y]];
+    if (pin.x !== oldPin.x && pin.y !== oldPin.y) pts.push([pin.x, oldPin.y]);
+    if (pin.x !== oldPin.x || pin.y !== oldPin.y) pts.push([oldPin.x, oldPin.y]);
+    if (pts.length >= 2) {
+      const wOpts = { ...id, line: pts };
+      if (oldPin.net && !oldPin.net.startsWith('$')) wOpts.net = oldPin.net;
+      const wRes = await eda.sch_SourcePrimitiveWire.add(wOpts);
+      if (!wRes.ok) throw new Error(`Tier-2 bridge wire ${des}.${pin.pinNumber} 失败: ${wRes.error.message}`);
+    }
   }
 
   const after = await eda.sch_SourcePrimitiveComponent.get({ ...id, designator: des });
@@ -953,37 +973,63 @@ for (const rep of (spec.replaceComponents || [])) {
   });
 }
 
-// 3. 增量添加新器件与精确网络短线
+// 3. 增量添加新器件，并按规范绘制真实串联导线 + 标准朝上电源 / 朝下接地符号！
 const addedLog = [];
+const pendingNetPins = {};
+const POWER_RAILS = new Set(['VBUS', 'VBAT', 'VCC_3V7', 'VCC', 'VDD', '5V', '3V3']);
+
 for (const add of (spec.addComponents || [])) {
-  const r = await eda.sch_SourcePrimitiveComponent.add({
+  let rot = add.schRotation || 0;
+  let r = await eda.sch_SourcePrimitiveComponent.add({
     ...id,
     libraryUuid: add.libraryUuid || LIB,
     name: add.name,
     x: add.schX,
     y: add.schY,
     designator: add.designator,
-    rotation: add.schRotation || 0
+    rotation: rot
   });
   if (!r.ok) throw new Error(`新增器件 ${add.designator} (${add.name}) 失败: ${r.error.message}`);
-  const pid = r.value.primitiveId;
-  const geom = await eda.sch_SourcePin.getGeometry({ ...id, primitiveId: pid });
+  let pid = r.value.primitiveId;
+  let geom = await eda.sch_SourcePin.getGeometry({ ...id, primitiveId: pid });
   if (!geom.ok) throw new Error(`读取新增器件 ${add.designator} 引脚几何失败`);
 
+  // 若新增双脚器件（如 LED）接 GND 的引脚朝上 (top)，自动翻转 180° 让接地脚朝下、阳极朝上串联无绕线！
+  if (geom.value.length === 2) {
+    const gndPin = geom.value.find(p => (add.nets?.[p.pinNumber] ?? add.nets?.[p.pinName] ?? add.nets?.[p.side]) === 'GND');
+    if (gndPin && gndPin.side === 'top') {
+      await eda.sch_SourcePrimitiveComponent.remove({ ...id, primitiveId: pid, withWires: false });
+      rot = (rot + 180) % 360;
+      r = await eda.sch_SourcePrimitiveComponent.add({
+        ...id, libraryUuid: add.libraryUuid || LIB, name: add.name,
+        x: add.schX, y: add.schY, designator: add.designator, rotation: rot
+      });
+      pid = r.value.primitiveId;
+      geom = await eda.sch_SourcePin.getGeometry({ ...id, primitiveId: pid });
+    }
+  }
+
   for (const pin of geom.value) {
-    const netName = add.nets?.[pin.pinNumber] ?? add.nets?.[pin.pinName];
+    const netName = add.nets?.[pin.pinNumber] ?? add.nets?.[pin.pinName] ?? add.nets?.[pin.side];
     if (!netName) throw new Error(`新增器件 ${add.designator} 引脚 ${pin.pinNumber}(${pin.pinName}) 未指定网络`);
     if (netName === 'NC') {
       await eda.sch_SourcePin.setNoConnect({ ...id, primitiveId: pid, pinId: pin.pinId, noConnect: true });
       continue;
     }
-    const d = { left: [-STUB, 0], right: [STUB, 0], top: [0, STUB], bottom: [0, -STUB] }[pin.side];
-    const w = await eda.sch_SourcePrimitiveWire.add({
-      ...id,
-      line: [[pin.x, pin.y], [pin.x + d[0], pin.y + d[1]]],
-      net: netName
-    });
-    if (!w.ok) throw new Error(`新增器件 ${add.designator}.${pin.pinNumber} 连线失败: ${w.error.message}`);
+    if (netName === 'GND') {
+      const endY = pin.side === 'bottom' ? pin.y - STUB : pin.y - STUB;
+      const pts = pin.side === 'bottom' ? [[pin.x, pin.y], [pin.x, endY]] : [[pin.x, pin.y], [pin.x + (pin.side === 'left' ? -15 : 15), pin.y], [pin.x + (pin.side === 'left' ? -15 : 15), pin.y - STUB]];
+      const last = pts[pts.length - 1];
+      await eda.sch_SourcePrimitiveWire.add({ ...id, line: pts });
+      await eda.sch_SourcePrimitiveComponent.addNetFlag({ ...id, type: 'Ground', net: 'GND', x: last[0], y: last[1], rotation: 0 });
+    } else if (POWER_RAILS.has(netName)) {
+      const pts = pin.side === 'top' ? [[pin.x, pin.y], [pin.x, pin.y + STUB]] : [[pin.x, pin.y], [pin.x + (pin.side === 'left' ? -15 : 15), pin.y], [pin.x + (pin.side === 'left' ? -15 : 15), pin.y + STUB]];
+      const last = pts[pts.length - 1];
+      await eda.sch_SourcePrimitiveWire.add({ ...id, line: pts });
+      await eda.sch_SourcePrimitiveComponent.addNetFlag({ ...id, type: 'Power', net: netName, x: last[0], y: last[1], rotation: 0 });
+    } else {
+      (pendingNetPins[netName] = pendingNetPins[netName] || []).push(pin);
+    }
   }
   if (add.pcbPose) {
     lockedPcbPoses[add.designator] = {
@@ -994,6 +1040,22 @@ for (const add of (spec.addComponents || [])) {
     };
   }
   addedLog.push({ designator: add.designator, name: add.name, nets: add.nets });
+}
+
+// 将新增支路内部的信号节点直接用正交实线连接在一起（如 R11 <-> LED4）
+for (const [netName, pins] of Object.entries(pendingNetPins)) {
+  if (pins.length >= 2) {
+    for (let i = 0; i < pins.length - 1; i++) {
+      const a = pins[i], b = pins[i + 1];
+      const pts = (a.x === b.x || a.y === b.y) ? [[a.x, a.y], [b.x, b.y]] : [[a.x, a.y], [a.x, b.y], [b.x, b.y]];
+      const wRes = await eda.sch_SourcePrimitiveWire.add({ ...id, line: pts, net: netName });
+      if (!wRes.ok) throw new Error(`新增支路实线连接 ${netName} 失败: ${wRes.error.message}`);
+    }
+  } else if (pins.length === 1) {
+    const p = pins[0];
+    const d = { left: [-STUB, 0], right: [STUB, 0], top: [0, STUB], bottom: [0, -STUB] }[p.side];
+    await eda.sch_SourcePrimitiveWire.add({ ...id, line: [[p.x, p.y], [p.x + d[0], p.y + d[1]]], net: netName });
+  }
 }
 
 await eda.sch_SourceDocument.waitForPersistReady({ projectId, timeoutMs: 60000 });

@@ -1,5 +1,5 @@
 {
-  "project": "Case1_SMT降本测试_1796781878242",
+  "project": "Case1_SMT降本测试_1796810120867",
   "beforeExtendedTypes": 8,
   "afterExtendedTypes": 3,
   "beforeFeeCNY": 160,
@@ -19,16 +19,16 @@
       "designator": "LED1",
       "status": "replaced_with_pin_remap",
       "method": "Smart Pin-Polarity Remap + PCB Pose Snapshot",
-      "replaceRejectReason": "符号外框宽度偏差超过 5%（当前 27，目标 21）（目标器件 libraryUuid=0819f05c4eef4c71ace90d822a990e87 name=KT-0603R，当前器件 primitiveId=c86412efba157810）",
+      "replaceRejectReason": "符号外框宽度偏差超过 5%（当前 27，目标 21）（目标器件 libraryUuid=0819f05c4eef4c71ace90d822a990e87 name=KT-0603R，当前器件 primitiveId=db9bdaca83d3249b）",
       "fromDevice": "LED-0603R",
       "toDevice": "KT-0603R",
       "toLcsc": "C2286",
-      "uniqueIdBefore": "gge12",
+      "uniqueIdBefore": "gge7",
       "uniqueIdAfter": "gge26",
       "savedPcbPose": {
-        "x": 250,
-        "y": 980.0000000000001,
-        "rotation": 0,
+        "x": 345,
+        "y": 1005,
+        "rotation": 90,
         "layer": 1
       }
     },
@@ -36,16 +36,16 @@
       "designator": "LED2",
       "status": "replaced_with_pin_remap",
       "method": "Smart Pin-Polarity Remap + PCB Pose Snapshot",
-      "replaceRejectReason": "符号外框宽度偏差超过 5%（当前 15，目标 22）（目标器件 libraryUuid=0819f05c4eef4c71ace90d822a990e87 name=KT-0805G，当前器件 primitiveId=dad69d0ef6c7db38）",
+      "replaceRejectReason": "符号外框宽度偏差超过 5%（当前 15，目标 22）（目标器件 libraryUuid=0819f05c4eef4c71ace90d822a990e87 name=KT-0805G，当前器件 primitiveId=63c15a6059a5da24）",
       "fromDevice": "LED0603-RDl绿灯",
       "toDevice": "KT-0805G",
       "toLcsc": "C2297",
-      "uniqueIdBefore": "gge13",
+      "uniqueIdBefore": "gge9",
       "uniqueIdAfter": "gge27",
       "savedPcbPose": {
-        "x": 450,
-        "y": 1050,
-        "rotation": 0,
+        "x": 475,
+        "y": 1005,
+        "rotation": 90,
         "layer": 1
       }
     },
@@ -53,16 +53,16 @@
       "designator": "LED3",
       "status": "replaced_with_pin_remap",
       "method": "Smart Pin-Polarity Remap + PCB Pose Snapshot",
-      "replaceRejectReason": "符号外框宽度偏差超过 5%（当前 27，目标 21）（目标器件 libraryUuid=0819f05c4eef4c71ace90d822a990e87 name=KT-0603R，当前器件 primitiveId=222779e810b50a04）",
+      "replaceRejectReason": "符号外框宽度偏差超过 5%（当前 27，目标 21）（目标器件 libraryUuid=0819f05c4eef4c71ace90d822a990e87 name=KT-0603R，当前器件 primitiveId=3e781edf72c6f0db）",
       "fromDevice": "LED-0603R",
       "toDevice": "KT-0603R",
       "toLcsc": "C2286",
       "uniqueIdBefore": "gge24",
       "uniqueIdAfter": "gge28",
       "savedPcbPose": {
-        "x": 1760,
-        "y": 1100,
-        "rotation": 0,
+        "x": 1675,
+        "y": 815,
+        "rotation": 90,
         "layer": 1
       }
     },
@@ -73,8 +73,8 @@
       "fromDevice": "MMBT3904",
       "toDevice": "S8050 J3Y(RANGE:200-350)",
       "toLcsc": "C2146",
-      "uniqueIdBefore": "gge25",
-      "uniqueIdAfter": "gge25"
+      "uniqueIdBefore": "gge23",
+      "uniqueIdAfter": "gge23"
     },
     {
       "designator": "R1",
@@ -83,8 +83,8 @@
       "fromDevice": "RMC06035.1K1%N",
       "toDevice": "0603WAF5101T5E",
       "toLcsc": "C23186",
-      "uniqueIdBefore": "gge6",
-      "uniqueIdAfter": "gge6"
+      "uniqueIdBefore": "gge2",
+      "uniqueIdAfter": "gge2"
     },
     {
       "designator": "R2",
@@ -93,23 +93,23 @@
       "fromDevice": "RMC06035.1K1%N",
       "toDevice": "0603WAF5101T5E",
       "toLcsc": "C23186",
-      "uniqueIdBefore": "gge7",
-      "uniqueIdAfter": "gge7"
+      "uniqueIdBefore": "gge3",
+      "uniqueIdAfter": "gge3"
     },
     {
       "designator": "R9",
       "status": "replaced_with_pin_remap",
       "method": "Smart Pin-Polarity Remap + PCB Pose Snapshot",
-      "replaceRejectReason": "符号外框高度偏差超过 5%（当前 10，目标 8）（目标器件 libraryUuid=0819f05c4eef4c71ace90d822a990e87 name=0603WAF2200T5E，当前器件 primitiveId=45915c92f8610758）",
+      "replaceRejectReason": "符号外框高度偏差超过 5%（当前 10，目标 8）（目标器件 libraryUuid=0819f05c4eef4c71ace90d822a990e87 name=0603WAF2200T5E，当前器件 primitiveId=9a041ee5902c8134）",
       "fromDevice": "CRGCQ0603J220R",
       "toDevice": "0603WAF2200T5E",
       "toLcsc": "C22962",
-      "uniqueIdBefore": "gge23",
+      "uniqueIdBefore": "gge25",
       "uniqueIdAfter": "gge29",
       "savedPcbPose": {
-        "x": 1760,
-        "y": 940,
-        "rotation": 0,
+        "x": 1675,
+        "y": 955,
+        "rotation": 90,
         "layer": 1
       }
     }
