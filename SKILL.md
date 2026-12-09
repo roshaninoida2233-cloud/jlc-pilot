@@ -44,6 +44,9 @@ python3 <skill-dir>/scripts/jlc_pilot.py audit --session <SESSION_ID> --json
 # 3. 执行立创 SMT 基础库无损原位替换（支持 --dry-run 预览省钱明细）
 python3 <skill-dir>/scripts/jlc_pilot.py optimize-bom --session <SESSION_ID>
 
-# 4. 同步 PCB、重建覆铜、核验 0-DRC 并一键导出全套量产制造包
-python3 <skill-dir>/scripts/jlc_pilot.py deliver --session <SESSION_ID> --out-dir ./output
+# 4. 锁定既有板框与贴边连接器坐标的前提下，按 JSON 规范执行增量改版（原位改参 + 新增支路）
+python3 <skill-dir>/scripts/jlc_pilot.py revise --session <SESSION_ID> --spec-file <SPEC_JSON>
+
+# 5. 同步 PCB、自动重布线与双面 GND 覆铜、核验 0-DRC 并一键导出全套 UTF-8 量产制造包
+python3 <skill-dir>/scripts/jlc_pilot.py deliver --session <SESSION_ID> --reroute --out-dir ./output
 ```
