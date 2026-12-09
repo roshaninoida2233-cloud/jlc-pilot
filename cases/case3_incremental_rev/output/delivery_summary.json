@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "projectName": "Case1_SMT降本测试_1796782136263",
+  "pcbName": "PCB1",
+  "ratlinesBefore": 0,
+  "ratlinesAfter": 0,
+  "pcbDrcCount": 0,
+  "pcbDrc": [],
+  "outputDir": "/home/antigravity/jlc-pilot/cases/case3_incremental_rev/output",
+  "exportedFiles": {
+    "schematic.png": 581753,
+    "pcb_layers_and_bom.pdf": 284649,
+    "gerber_jlcpcb.zip": 68846,
+    "bom_jlcpcb_utf8.csv": 1520,
+    "pick_and_place_utf8.csv": 5862
+  }
+}

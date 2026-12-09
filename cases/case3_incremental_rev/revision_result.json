@@ -1,0 +1,41 @@
+{
+  "replaced": [
+    {
+      "designator": "R3",
+      "targetName": "0603WAF1201T5E",
+      "reason": "将 TP4056 PROG 电阻由 2kΩ 改为 1.2kΩ 立创基础库 (C22765)，充电电流由 600mA 提升至 1000mA",
+      "uniqueIdPreserved": true,
+      "uniqueId": "gge9"
+    },
+    {
+      "designator": "R7",
+      "targetName": "0603WAF4702T5E",
+      "reason": "将 555 充放电电阻由 100kΩ 改为 47kΩ 立创基础库 (C25819)，呼吸频率由 ~0.7Hz 提升至 ~1.4Hz",
+      "uniqueIdPreserved": true,
+      "uniqueId": "gge18"
+    }
+  ],
+  "added": [
+    {
+      "designator": "R11",
+      "name": "0603WAF1001T5E",
+      "nets": {
+        "1": "VCC_3V7",
+        "2": "PWR_LED_A"
+      }
+    },
+    {
+      "designator": "LED4",
+      "name": "KT-0603W",
+      "nets": {
+        "A": "PWR_LED_A",
+        "K": "GND"
+      }
+    }
+  ],
+  "pcbSync": {
+    "imported": true,
+    "totalPcbComponents": 27,
+    "lockedVerifiedCount": 27
+  }
+}
