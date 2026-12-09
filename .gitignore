@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+output/*.zip
+output/*.pdf
+output/*.png
+output/*.xlsx
+output/*.csv
+tmp/
