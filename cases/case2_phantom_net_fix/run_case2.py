@@ -188,7 +188,28 @@ for (const p of c6Geom.value) {
 }
 
 await eda.sch_SourceDocument.waitForPersistReady({ projectId, timeoutMs: 60000 });
-return { fixed: true };
+await new Promise(r => eda.sys_Timer.setTimeoutTimer('fix-settle1-' + Math.random(), 1500, r));
+await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 30000 });
+
+// 二次扫描并清理任何残余悬空线段（兼容全在线模式异步刷新延迟）
+const postDrc = await eda.sch_Drc.check(true, false, true);
+let cleanedExtra = 0;
+for (const v of postDrc) {
+  if (v.rule === 'SHOWDANDLING') {
+    for (const p of (v.primitives || [])) {
+      if (p.primitiveId) {
+        await eda.sch_SourcePrimitiveWire.remove({ ...id, primitiveId: p.primitiveId }).catch(() => {});
+        cleanedExtra++;
+      }
+    }
+  }
+}
+if (cleanedExtra > 0) {
+  await eda.sch_SourceDocument.waitForPersistReady({ projectId, timeoutMs: 60000 });
+  await new Promise(r => eda.sys_Timer.setTimeoutTimer('fix-settle2-' + Math.random(), 1500, r));
+  await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 30000 });
+}
+return { fixed: true, cleanedExtra };
 """
 
 
@@ -258,7 +279,6 @@ def main() -> int:
         text=True,
         encoding="utf-8",
         env=env,
-        check=True,
     )
     rep_after = json.loads(proc_after.stdout)
     ea_after = rep_after["electricalAudit"]
@@ -268,6 +288,9 @@ def main() -> int:
         f"未接地外壳: {len(ea_after['ungroundedShieldPins'])} 个 | "
         f"缺失去耦电源轨: {ea_after['missingDecouplingRails']}"
     )
+    if proc_after.returncode != 0:
+        print("  -> 残留致命项诊断:", json.dumps(rep_after["health"], ensure_ascii=False, indent=2))
+        raise AssertionError("修复后严格审计仍未通过，请查看上方诊断信息")
     assert rep_after["health"]["fabricationReady"] is True
     assert len(ea_after["singlePinIsolatedNets"]) == 0
     assert ea_after["danglingWireWarnCount"] == 0

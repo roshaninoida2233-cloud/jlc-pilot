@@ -276,6 +276,9 @@ const page = sch.page[0];
 const tabId = await eda.dmt_EditorControl.openDocument(page.uuid);
 await eda.dmt_EditorControl.waitForDocumentReady(tabId, 30000);
 await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 30000 });
+// 在全在线 (ONLINE) 模式下 waitForPersistReady 立即返回 notApplicable，需等待约 1.2s 确保画布网表与 DRC 派生模型完全刷新
+await new Promise(r => eda.sys_Timer.setTimeoutTimer('audit-settle-' + Math.random(), 1200, r));
+await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 30000 });
 
 const schDrc = await eda.sch_Drc.check(true, false, true);
 const netFile = await eda.sch_ManufactureData.getNetlistFile('audit.enet');
