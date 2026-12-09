@@ -46,17 +46,22 @@ return out;
 
 
 def run_cmd(args: list[str]) -> dict:
+    env = dict(**__import__("os").environ, PYTHONIOENCODING="utf-8")
     proc = subprocess.run(
         [sys.executable, str(ROOT / "scripts/jlc_pilot.py")] + args,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        encoding="utf-8",
+        env=env,
         check=True,
     )
     return json.loads(proc.stdout)
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     cli_path, _ = jp.find_cli_executable()
     if not cli_path:
         raise RuntimeError("未检测到 lceda-pro / easyeda-pro")

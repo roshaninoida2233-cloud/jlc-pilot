@@ -193,6 +193,9 @@ return { fixed: true };
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    env = dict(**__import__("os").environ, PYTHONIOENCODING="utf-8")
     cli_path, _ = jp.find_cli_executable()
     if not cli_path:
         raise RuntimeError("未检测到 lceda-pro / easyeda-pro")
@@ -218,6 +221,8 @@ def main() -> int:
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        encoding="utf-8",
+        env=env,
     )
     rep_before = json.loads(proc_before.stdout)
     ea_before = rep_before["electricalAudit"]
@@ -251,6 +256,8 @@ def main() -> int:
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        encoding="utf-8",
+        env=env,
         check=True,
     )
     rep_after = json.loads(proc_after.stdout)

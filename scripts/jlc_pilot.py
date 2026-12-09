@@ -77,9 +77,37 @@ def find_cli_executable() -> Tuple[Optional[str], str]:
     elif system == "windows":
         local_app = Path(os.environ.get("LOCALAPPDATA", str(home / "AppData/Local")))
         prog_files = Path(os.environ.get("ProgramFiles", "C:/Program Files"))
-        for base in (prog_files, local_app / "Programs", Path("D:/Program Files")):
-            candidates.append((base / "lceda-pro/lceda-pro.exe", "lceda-pro"))
-            candidates.append((base / "easyeda-pro/easyeda-pro.exe", "easyeda-pro"))
+        prog_x86 = Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)"))
+        for base in (prog_files, prog_x86, local_app / "Programs", Path("D:/Program Files"), Path("D:/")):
+            for folder in ("lceda-pro", "JLCEDA Pro", "LCEDA-Pro", "easyeda-pro", "EasyEDA Pro"):
+                candidates.append((base / folder / "lceda-pro.exe", "lceda-pro"))
+                candidates.append((base / folder / "easyeda-pro.exe", "easyeda-pro"))
+        # 从 Windows 注册表读取自定义安装路径（如 D:\LCEDA-Pro 等）
+        try:
+            import winreg  # type: ignore
+            reg_roots = [
+                (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+                (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+                (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+            ]
+            for hive, subkey in reg_roots:
+                try:
+                    with winreg.OpenKey(hive, subkey) as k:
+                        for i in range(winreg.QueryInfoKey(k)[0]):
+                            try:
+                                sk_name = winreg.EnumKey(k, i)
+                                with winreg.OpenKey(k, sk_name) as sk:
+                                    loc, _ = winreg.QueryValueEx(sk, "InstallLocation")
+                                    if loc:
+                                        loc_p = Path(str(loc).strip().strip('"'))
+                                        candidates.append((loc_p / "lceda-pro.exe", "lceda-pro"))
+                                        candidates.append((loc_p / "easyeda-pro.exe", "easyeda-pro"))
+                            except OSError:
+                                continue
+                except OSError:
+                    continue
+        except ImportError:
+            pass
     elif system == "darwin":
         candidates.extend([
             (Path("/Applications/LCEDA-Pro.app/Contents/MacOS/lceda-pro"), "lceda-pro"),
@@ -1238,6 +1266,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     parser = build_parser()
     args = parser.parse_args()
     try:
