@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "projectName": "Case3_增量改版测试_1796810297376",
+  "projectName": "Case3_增量改版测试_1796875906024",
   "pcbName": "PCB1",
   "ratlinesBefore": 0,
   "ratlinesAfter": 0,
@@ -8,9 +8,9 @@
   "pcbDrc": [],
   "outputDir": "/home/antigravity/jlc-pilot/cases/case3_incremental_rev/output",
   "exportedFiles": {
-    "schematic.png": 861334,
-    "pcb_layers_and_bom.pdf": 325884,
-    "gerber_jlcpcb.zip": 76301,
+    "schematic.png": 828441,
+    "pcb_layers_and_bom.pdf": 326045,
+    "gerber_jlcpcb.zip": 76171,
     "bom_jlcpcb_utf8.csv": 1520,
     "pick_and_place_utf8.csv": 5910
   }

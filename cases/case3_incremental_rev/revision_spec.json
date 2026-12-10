@@ -17,11 +17,14 @@
       "designator": "R11",
       "name": "0603WAF1001T5E",
       "schX": 355,
-      "schY": 295,
+      "schY": 285,
       "schRotation": 90,
       "nets": {
         "top": "VCC_3V7",
         "bottom": "PWR_LED_A"
+      },
+      "tapPoints": {
+        "top": [240, 315]
       },
       "pcbPose": {
         "x": 960,
@@ -34,7 +37,7 @@
       "designator": "LED4",
       "name": "KT-0603W",
       "schX": 355,
-      "schY": 230,
+      "schY": 215,
       "schRotation": 90,
       "nets": {
         "A": "PWR_LED_A",

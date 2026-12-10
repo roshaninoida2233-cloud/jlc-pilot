@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "projectName": "Case1_SMT降本测试_1796810120867",
+  "projectName": "Case1_SMT降本测试_1796875711871",
   "pcbName": "PCB1",
   "ratlinesBefore": 0,
   "ratlinesAfter": 0,
@@ -8,9 +8,9 @@
   "pcbDrc": [],
   "outputDir": "/home/antigravity/jlc-pilot/cases/case1_smt_cost_down/output",
   "exportedFiles": {
-    "schematic.png": 847675,
-    "pcb_layers_and_bom.pdf": 308712,
-    "gerber_jlcpcb.zip": 74136,
+    "schematic.png": 815679,
+    "pcb_layers_and_bom.pdf": 308873,
+    "gerber_jlcpcb.zip": 74013,
     "bom_jlcpcb_utf8.csv": 1457,
     "pick_and_place_utf8.csv": 5497
   }

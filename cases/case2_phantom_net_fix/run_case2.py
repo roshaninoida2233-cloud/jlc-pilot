@@ -18,14 +18,20 @@ import jlc_pilot as jp  # noqa: E402
 
 SETUP_BROKEN_JS = r"""
 const LIB = '0819f05c4eef4c71ace90d822a990e87';
+await eda.sch_Document.save().catch(() => {});
+await eda.pcb_Document.save().catch(() => {});
 const ts = Date.now();
 const projectUuid = await eda.dmt_Project.createProject(
   'Case2_假连通废板排雷_' + ts, 'case2-phantom-net-' + ts,
-  undefined, undefined, 'JLC-Pilot 案例2：DRC 0-Error 假连通断线排雷与实线修复', undefined, 'eprj3'
+  undefined, undefined, 'JLC-Pilot 案例2：DRC 0-Error 假连通断线排雷与实线修复'
 );
-await new Promise(r => eda.sys_Timer.setTimeoutTimer('cp-' + Math.random(), 1200, r));
-await eda.dmt_Project.openProject(projectUuid);
-await eda.dmt_Project.waitForReady(projectUuid, 30000);
+for (let attempt = 0; attempt < 15; attempt++) {
+  await new Promise(r => eda.sys_Timer.setTimeoutTimer('cp2-' + attempt + '-' + Math.random(), 1000, r));
+  await eda.dmt_Project.openProject(projectUuid).catch(() => {});
+  await eda.dmt_Project.waitForReady(projectUuid, 15000).catch(() => {});
+  const cur = await eda.dmt_Project.getCurrentProjectInfo().catch(() => null);
+  if (cur && cur.uuid === projectUuid) break;
+}
 await eda.dmt_Board.createBoard();
 await eda.dmt_Project.waitForReady(projectUuid, 30000);
 
@@ -137,7 +143,7 @@ async function getPart(des) {
   return { pid: c.value.primitiveId, pins, top: bySide.top, bot: bySide.bottom };
 }
 
-// 1. 将 USB1 右侧 4 个外壳脚 EH1~EH4 用分段汇流实线全部接 GND 符号！
+// 1. 将 USB1 右侧 4 个外壳脚 EH1~EH4 用分段同网名汇流实线全部接 GND 符号！
 const USB1 = await getPart('USB1');
 const eh4 = USB1.pins['4'], eh3 = USB1.pins['3'], eh2 = USB1.pins['2'], eh1 = USB1.pins['1'];
 await w([[eh4.x, eh4.y], [285, eh4.y], [285, eh3.y]], 'GND');
@@ -149,21 +155,21 @@ await w([[eh1.x, eh1.y], [285, eh1.y]], 'GND');
 await w([[285, eh1.y], [285, 455]], 'GND');
 await gnd(285, 455);
 
-// 2. 清除未拆分 T 型故障导线，按官方三叉结点规范分段重绘完整实线（自动生成绿色连接圆点）！
+// 2. 清除未拆分 T 型故障导线，按官方三叉结点规范分段同网名重绘完整实线！
 const R6 = await getPart('R6'), R7 = await getPart('R7'), C4 = await getPart('C4'), U2 = await getPart('U2');
 for (const [part, pObj] of [[R6, R6.bot], [R7, R7.top], [R7, R7.bot], [C4, C4.top], [U2, U2.pins['7']], [U2, U2.pins['2']], [U2, U2.pins['6']]]) {
   await eda.sch_SourcePrimitiveWire.removePinWires({ ...id, primitiveId: part.pid, pinId: pObj.pinId });
 }
 
+await w([[U2.pins['7'].x, U2.pins['7'].y], [790, U2.pins['7'].y], [790, 590], [500, 590]], 'DIS');
 await w([[R6.bot.x, R6.bot.y], [500, 590]], 'DIS');
 await w([[500, 590], [R7.top.x, R7.top.y]], 'DIS');
-await w([[U2.pins['7'].x, U2.pins['7'].y], [790, U2.pins['7'].y], [790, 590], [500, 590]], 'DIS');
 
+await w([[U2.pins['6'].x, U2.pins['6'].y], [790, U2.pins['6'].y], [790, 415], [540, 415], [540, 490]], 'THR');
+await w([[U2.pins['2'].x, U2.pins['2'].y], [540, U2.pins['2'].y], [540, 490]], 'THR');
+await w([[500, 490], [540, 490]], 'THR');
 await w([[R7.bot.x, R7.bot.y], [500, 490]], 'THR');
 await w([[500, 490], [C4.top.x, C4.top.y]], 'THR');
-await w([[500, 490], [540, 490]], 'THR');
-await w([[U2.pins['2'].x, U2.pins['2'].y], [540, U2.pins['2'].y], [540, 490]], 'THR');
-await w([[U2.pins['6'].x, U2.pins['6'].y], [790, U2.pins['6'].y], [790, 415], [540, 415], [540, 490]], 'THR');
 
 // 3. 在 U2.8(VDD) 旁就近补齐 100nF 去耦电容 C6 并用实线接入电源与地！
 const c6Res = await eda.sch_SourcePrimitiveComponent.add({
@@ -181,6 +187,22 @@ const schTab = await eda.dmt_EditorControl.openDocument(sch.page[0].uuid);
 await eda.dmt_EditorControl.waitForDocumentReady(schTab, 30000);
 await new Promise(r => eda.sys_Timer.setTimeoutTimer('fix-settle1-' + Math.random(), 1500, r));
 await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 30000 });
+
+// 自动隐藏冗余/竖排导线组 Name 文字，让原理图清爽无叠字
+const shownOnce = new Set();
+for (const wire of await eda.sch_PrimitiveWire.getAll()) {
+  for (const a of await eda.sch_PrimitiveAttribute.getAll(wire.getState_PrimitiveId()).catch(() => [])) {
+    if (a.getState_Key() !== 'Name' || !a.getState_ValueVisible()) continue;
+    const val = (a.getState_Value() || '').trim();
+    const rot = a.getState_Rotation() || 0;
+    if (val === 'GND' || val === 'VBUS' || rot !== 0 || shownOnce.has(val)) {
+      await eda.sch_PrimitiveAttribute.modify(a.getState_PrimitiveId(), { valueVisible: false }).catch(() => {});
+    } else {
+      shownOnce.add(val);
+    }
+  }
+}
+await eda.sch_Document.save();
 
 const postDrc = await eda.sch_Drc.check(true, false, true);
 let cleanedExtra = 0;

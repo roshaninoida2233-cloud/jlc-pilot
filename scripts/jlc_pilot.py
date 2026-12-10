@@ -786,7 +786,7 @@ for (const item of plan) {
     newGeom = await eda.sch_SourcePin.getGeometry({ ...id, primitiveId: added.value.primitiveId });
   }
 
-  // 若新旧符号外框尺寸差几格导致新引脚与原实线端点存在微小偏移，自动用正交短实线无缝桥接！
+  // 若新旧符号外框尺寸差几格导致新引脚与原实线端点存在微小偏移，自动用同网名正交短实线无缝桥接！
   for (let idx = 0; idx < newGeom.value.length; idx++) {
     const pin = newGeom.value[idx];
     const role = normalizeRole(pin.pinNumber, pin.pinName);
@@ -1016,8 +1016,19 @@ for (const add of (spec.addComponents || [])) {
       await eda.sch_SourcePin.setNoConnect({ ...id, primitiveId: pid, pinId: pin.pinId, noConnect: true });
       continue;
     }
+    const tap = add.tapPoints?.[pin.pinNumber] ?? add.tapPoints?.[pin.pinName] ?? add.tapPoints?.[pin.side];
+    if (tap && Array.isArray(tap) && tap.length === 2) {
+      const pts = [[pin.x, pin.y]];
+      if (pin.x !== tap[0] && pin.y !== tap[1]) {
+        pts.push(pin.side === 'top' || pin.side === 'bottom' ? [pin.x, tap[1]] : [tap[0], pin.y]);
+      }
+      pts.push([tap[0], tap[1]]);
+      const wRes = await eda.sch_SourcePrimitiveWire.add({ ...id, line: pts, net: netName });
+      if (!wRes.ok) throw new Error(`新增器件实线搭接 ${add.designator}.${pin.pinNumber} 失败: ${wRes.error.message}`);
+      continue;
+    }
     if (netName === 'GND') {
-      const endY = pin.side === 'bottom' ? pin.y - STUB : pin.y - STUB;
+      const endY = pin.y - STUB;
       const pts = pin.side === 'bottom' ? [[pin.x, pin.y], [pin.x, endY]] : [[pin.x, pin.y], [pin.x + (pin.side === 'left' ? -15 : 15), pin.y], [pin.x + (pin.side === 'left' ? -15 : 15), pin.y - STUB]];
       const last = pts[pts.length - 1];
       await eda.sch_SourcePrimitiveWire.add({ ...id, line: pts });
